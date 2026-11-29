@@ -49,4 +49,10 @@ public class Book {
     public String getAuthor() { return author; }
     public String getCategory() { return category; }
     public BookStatus getStatus() { return status; }
+
+    public void updateDetails(String title, String author, String category) {
+        this.title = title;
+        this.author = author;
+        this.category = category;
+    }
 }
