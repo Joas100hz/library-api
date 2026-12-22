@@ -40,4 +40,12 @@ class CustomerRepositoryTest {
         assertThatThrownBy(() -> customerRepository.saveAndFlush(new Customer("Outra Ana", "ANA@email.com")))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
+    
+    @Test
+    void shouldIgnoreOwnIdWhenCheckingEmailForUpdate() {
+        Customer saved = customerRepository.save(new Customer("Ana Souza", "ana@email.com"));
+
+        assertThat(customerRepository.existsByEmailAndIdNot("ana@email.com", saved.getId())).isFalse();
+        assertThat(customerRepository.existsByEmailAndIdNot("ana@email.com", 999999L)).isTrue();
+    }
 }

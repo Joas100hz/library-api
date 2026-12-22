@@ -28,15 +28,15 @@ public class Customer {
 
     public Customer(String name, String email) {
         this.name = name;
-        this.email = normalize(email);
+        this.email = normalizeEmail(email);
     }
 
     public void updateDetails(String name, String email) {
         this.name = name;
-        this.email = normalize(email);
+        this.email = normalizeEmail(email);
     }
 
-    private static String normalize(String email) {
+    public static String normalizeEmail(String email) {
     	return email.trim().toLowerCase(Locale.ROOT);
     	}
 

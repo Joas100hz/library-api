@@ -42,4 +42,19 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody().message()).isEqualTo("Erro interno do servidor");
         assertThat(response.getBody().message()).doesNotContain("senha");
     }
+    @Test
+    void shouldReturn404WhenCustomerNotFound() {
+        ResponseEntity<ErrorResponse> response = handler
+                .handleCustomerNotFound(new CustomerNotFoundException(7L), request);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(404);
+    }
+
+    @Test
+    void shouldReturn409WhenEmailAlreadyInUse() {
+        ResponseEntity<ErrorResponse> response = handler
+                .handleEmailAlreadyInUse(new EmailAlreadyInUseException("ana@email.com"), request);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(409);
+    }
 }
