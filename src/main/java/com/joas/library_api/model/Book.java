@@ -1,5 +1,7 @@
 package com.joas.library_api.model;
 
+import com.joas.library_api.exception.BookUnavailableException;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -55,4 +57,16 @@ public class Book {
         this.author = author;
         this.category = category;
     }
+    
+    public void markAsRented() {
+        if (!isAvailable()) {
+            throw new BookUnavailableException(title);
+        }
+        this.status = BookStatus.RENTED;
+    }
+
+    public void markAsAvailable() {
+        this.status = BookStatus.AVAILABLE;
+    }	
+    
 }

@@ -2,6 +2,8 @@ package com.joas.library_api.model;
 
 import java.time.Instant;
 
+import com.joas.library_api.exception.LoanAlreadyReturnedException;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -46,6 +48,13 @@ public class Loan {
         return returnDate == null;
     }
 
+    public void registerReturn() {
+        if (!isActive()) {
+            throw new LoanAlreadyReturnedException(id);
+        }
+        this.returnDate = Instant.now();
+    }
+    
     public Long getId() { return id; }
     public Book getBook() { return book; }
     public Customer getCustomer() { return customer; }

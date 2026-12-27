@@ -3,7 +3,6 @@ package com.joas.library_api.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -78,9 +77,9 @@ class BookServiceTest {
 
     @Test
     void shouldNotDeleteRentedBook() {
-        Book rentedBook = mock(Book.class);
+        Book rentedBook = new Book("Dom Casmurro", "Machado de Assis", "Romance");
+        rentedBook.markAsRented();
         when(bookRepository.findById(1L)).thenReturn(Optional.of(rentedBook));
-        when(rentedBook.isAvailable()).thenReturn(false);
 
         assertThatThrownBy(() -> bookService.delete(1L))
                 .isInstanceOf(BookCannotBeDeletedException.class);

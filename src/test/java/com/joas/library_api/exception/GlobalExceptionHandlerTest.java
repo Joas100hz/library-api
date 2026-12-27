@@ -57,4 +57,29 @@ class GlobalExceptionHandlerTest {
 
         assertThat(response.getStatusCode().value()).isEqualTo(409);
     }
+    
+    @Test
+    void shouldReturn409WhenBookUnavailable() {
+        ResponseEntity<ErrorResponse> response = handler
+                .handleBookUnavailable(new BookUnavailableException("Dom Casmurro"), request);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(409);
+    }
+
+    @Test
+    void shouldReturn404WhenLoanNotFound() {
+        ResponseEntity<ErrorResponse> response = handler
+                .handleLoanNotFound(new LoanNotFoundException(7L), request);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(404);
+    }
+
+    @Test
+    void shouldReturn409WhenLoanAlreadyReturned() {
+        ResponseEntity<ErrorResponse> response = handler
+                .handleLoanAlreadyReturned(new LoanAlreadyReturnedException(7L), request);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(409);
+    }
+    
 }
