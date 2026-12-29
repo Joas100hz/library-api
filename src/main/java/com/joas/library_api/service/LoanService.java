@@ -50,4 +50,11 @@ public class LoanService {
         loan.getBook().markAsAvailable();
         return LoanResponse.from(loan);
     }
+    
+    @Transactional(readOnly = true)
+    public LoanResponse findById(Long id) {
+        Loan loan = loanRepository.findById(id)
+                .orElseThrow(() -> new LoanNotFoundException(id));
+        return LoanResponse.from(loan);
+    }	
 }

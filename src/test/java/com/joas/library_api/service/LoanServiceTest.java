@@ -130,4 +130,21 @@ class LoanServiceTest {
         assertThatThrownBy(() -> loanService.registerReturn(99L))
                 .isInstanceOf(LoanNotFoundException.class);
     }
+    
+    @Test
+    void shouldFindLoanById() {
+        when(loanRepository.findById(1L)).thenReturn(Optional.of(new Loan(newBook(), newCustomer())));
+
+        LoanResponse response = loanService.findById(1L);
+
+        assertThat(response.bookTitle()).isEqualTo("Dom Casmurro");
+    }
+
+    @Test
+    void shouldThrowWhenLoanNotFoundOnFind() {
+        when(loanRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> loanService.findById(99L))
+                .isInstanceOf(LoanNotFoundException.class);
+    }
 }
