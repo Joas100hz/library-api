@@ -82,4 +82,12 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode().value()).isEqualTo(409);
     }
     
+    @Test
+    void shouldReturn409WhenCustomerCannotBeDeleted() {
+        ResponseEntity<ErrorResponse> response = handler
+                .handleCustomerCannotBeDeleted(new CustomerCannotBeDeletedException(1L), request);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(409);
+    }
+    
 }

@@ -1,5 +1,7 @@
 package com.joas.library_api.service;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,5 +58,25 @@ public class LoanService {
         Loan loan = loanRepository.findById(id)
                 .orElseThrow(() -> new LoanNotFoundException(id));
         return LoanResponse.from(loan);
-    }	
+    }
+    
+    @Transactional(readOnly = true)
+    public List<LoanResponse> findByCustomer(Long customerId) {
+        if (!customerRepository.existsById(customerId)) {
+            throw new CustomerNotFoundException(customerId);
+        }
+        return loanRepository.findByCustomerIdWithDetails(customerId).stream()
+                .map(LoanResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<LoanResponse> findByBook(Long bookId) {
+        if (!bookRepository.existsById(bookId)) {
+            throw new BookNotFoundException(bookId);
+        }
+        return loanRepository.findByBookIdWithDetails(bookId).stream()
+                .map(LoanResponse::from)
+                .toList();
+    }
 }

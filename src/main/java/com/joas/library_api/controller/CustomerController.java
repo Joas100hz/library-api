@@ -16,18 +16,21 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.joas.library_api.dto.CustomerRequest;
 import com.joas.library_api.dto.CustomerResponse;
+import com.joas.library_api.dto.LoanResponse;
 import com.joas.library_api.service.CustomerService;
+import com.joas.library_api.service.LoanService;
 
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/customers")
 public class CustomerController {
+	private final CustomerService customerService;
+	private final LoanService loanService;
 
-    private final CustomerService customerService;
-
-    public CustomerController(CustomerService customerService) {
+    public CustomerController(CustomerService customerService, LoanService loanService) {
         this.customerService = customerService;
+        this.loanService = loanService;
     }
 
     @PostMapping
@@ -50,6 +53,11 @@ public class CustomerController {
         return customerService.findById(id);
     }
 
+    @GetMapping("/{id}/loans")
+    public List<LoanResponse> history(@PathVariable Long id) {
+        return loanService.findByCustomer(id);
+    }
+    
     @PutMapping("/{id}")
     public CustomerResponse update(@PathVariable Long id, @Valid @RequestBody CustomerRequest request) {
         return customerService.update(id, request);

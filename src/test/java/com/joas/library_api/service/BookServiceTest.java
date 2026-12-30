@@ -22,6 +22,7 @@ import com.joas.library_api.exception.BookNotFoundException;
 import com.joas.library_api.model.Book;
 import com.joas.library_api.model.BookStatus;
 import com.joas.library_api.repository.BookRepository;
+import com.joas.library_api.repository.LoanRepository;
 
 @ExtendWith(MockitoExtension.class)
 class BookServiceTest {
@@ -75,15 +76,17 @@ class BookServiceTest {
         verify(bookRepository).delete(book);
     }
 
+    @Mock private LoanRepository loanRepository;
     @Test
-    void shouldNotDeleteRentedBook() {
-        Book rentedBook = new Book("Dom Casmurro", "Machado de Assis", "Romance");
-        rentedBook.markAsRented();
-        when(bookRepository.findById(1L)).thenReturn(Optional.of(rentedBook));
+    void shouldNotDeleteBookWithLoans() {
+        Book book = new Book("Dom Casmurro", "Machado de Assis", "Romance");
+        when(bookRepository.findById(1L)).thenReturn(Optional.of(book));
+        when(loanRepository.existsByBookId(1L)).thenReturn(true);
 
         assertThatThrownBy(() -> bookService.delete(1L))
                 .isInstanceOf(BookCannotBeDeletedException.class);
 
         verify(bookRepository, never()).delete(any());
     }
+    
 }

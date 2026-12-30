@@ -11,15 +11,18 @@ import com.joas.library_api.exception.BookCannotBeDeletedException;
 import com.joas.library_api.exception.BookNotFoundException;
 import com.joas.library_api.model.Book;
 import com.joas.library_api.repository.BookRepository;
+import com.joas.library_api.repository.LoanRepository;
 
 @Service
 public class BookService {
+	
+	private final BookRepository bookRepository;
+	private final LoanRepository loanRepository;
 
-    private final BookRepository bookRepository;
-
-    public BookService(BookRepository bookRepository) {
-        this.bookRepository = bookRepository;
-    }
+	public BookService(BookRepository bookRepository, LoanRepository loanRepository) {
+	    this.bookRepository = bookRepository;
+	    this.loanRepository = loanRepository;
+	}
 
     @Transactional
     public BookResponse create(BookRequest request) {
@@ -49,7 +52,7 @@ public class BookService {
     @Transactional
     public void delete(Long id) {
         Book book = getBookOrThrow(id);
-        if (!book.isAvailable()) {
+        if (loanRepository.existsByBookId(id)) {
             throw new BookCannotBeDeletedException(id);
         }
         bookRepository.delete(book);

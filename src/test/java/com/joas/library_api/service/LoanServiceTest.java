@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -147,4 +148,49 @@ class LoanServiceTest {
         assertThatThrownBy(() -> loanService.findById(99L))
                 .isInstanceOf(LoanNotFoundException.class);
     }
+    
+    @Test
+    void shouldListCustomerHistory() {
+        when(customerRepository.existsById(1L)).thenReturn(true);
+        when(loanRepository.findByCustomerIdWithDetails(1L))
+                .thenReturn(List.of(new Loan(newBook(), newCustomer())));
+
+        List<LoanResponse> history = loanService.findByCustomer(1L);
+
+        assertThat(history).hasSize(1);
+        assertThat(history.get(0).bookTitle()).isEqualTo("Dom Casmurro");
+    }
+
+    @Test
+    void shouldThrowWhenCustomerNotFoundOnHistory() {
+        when(customerRepository.existsById(99L)).thenReturn(false);
+
+        assertThatThrownBy(() -> loanService.findByCustomer(99L))
+                .isInstanceOf(CustomerNotFoundException.class);
+
+        verify(loanRepository, never()).findByCustomerIdWithDetails(any());
+    }
+
+    @Test
+    void shouldListBookHistory() {
+        when(bookRepository.existsById(1L)).thenReturn(true);
+        when(loanRepository.findByBookIdWithDetails(1L))
+                .thenReturn(List.of(new Loan(newBook(), newCustomer())));
+
+        List<LoanResponse> history = loanService.findByBook(1L);
+
+        assertThat(history).hasSize(1);
+        assertThat(history.get(0).customerName()).isEqualTo("Ana Souza");
+    }
+
+    @Test
+    void shouldThrowWhenBookNotFoundOnHistory() {
+        when(bookRepository.existsById(99L)).thenReturn(false);
+
+        assertThatThrownBy(() -> loanService.findByBook(99L))
+                .isInstanceOf(BookNotFoundException.class);
+
+        verify(loanRepository, never()).findByBookIdWithDetails(any());
+    }
+    
 }

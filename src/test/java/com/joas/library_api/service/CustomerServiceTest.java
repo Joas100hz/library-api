@@ -17,10 +17,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.joas.library_api.dto.CustomerRequest;
 import com.joas.library_api.dto.CustomerResponse;
+import com.joas.library_api.exception.CustomerCannotBeDeletedException;
 import com.joas.library_api.exception.CustomerNotFoundException;
 import com.joas.library_api.exception.EmailAlreadyInUseException;
 import com.joas.library_api.model.Customer;
 import com.joas.library_api.repository.CustomerRepository;
+import com.joas.library_api.repository.LoanRepository;
 
 @ExtendWith(MockitoExtension.class)
 class CustomerServiceTest {
@@ -103,4 +105,18 @@ class CustomerServiceTest {
 
         verify(customerRepository, never()).delete(any());
     }
+    
+    @Mock private LoanRepository loanRepository;
+    @Test
+    void shouldNotDeleteCustomerWithLoans() {
+        Customer customer = new Customer("Ana Souza", "ana@email.com");
+        when(customerRepository.findById(1L)).thenReturn(Optional.of(customer));
+        when(loanRepository.existsByCustomerId(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> customerService.delete(1L))
+                .isInstanceOf(CustomerCannotBeDeletedException.class);
+
+        verify(customerRepository, never()).delete(any());
+    }
+    
 }

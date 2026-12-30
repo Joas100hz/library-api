@@ -7,19 +7,23 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.joas.library_api.dto.CustomerRequest;
 import com.joas.library_api.dto.CustomerResponse;
+import com.joas.library_api.exception.CustomerCannotBeDeletedException;
 import com.joas.library_api.exception.CustomerNotFoundException;
 import com.joas.library_api.exception.EmailAlreadyInUseException;
 import com.joas.library_api.model.Customer;
 import com.joas.library_api.repository.CustomerRepository;
+import com.joas.library_api.repository.LoanRepository;
 
 @Service
 public class CustomerService {
+	
+	private final CustomerRepository customerRepository;
+	private final LoanRepository loanRepository;
 
-    private final CustomerRepository customerRepository;
-
-    public CustomerService(CustomerRepository customerRepository) {
-        this.customerRepository = customerRepository;
-    }
+	public CustomerService(CustomerRepository customerRepository, LoanRepository loanRepository) {
+	    this.customerRepository = customerRepository;
+	    this.loanRepository = loanRepository;
+	}
 
     @Transactional
     public CustomerResponse create(CustomerRequest request) {
@@ -57,9 +61,12 @@ public class CustomerService {
     @Transactional
     public void delete(Long id) {
         Customer customer = getCustomerOrThrow(id);
+        if (loanRepository.existsByCustomerId(id)) {
+            throw new CustomerCannotBeDeletedException(id);
+        }
         customerRepository.delete(customer);
     }
-
+    
     private Customer getCustomerOrThrow(Long id) {
         return customerRepository.findById(id)
                 .orElseThrow(() -> new CustomerNotFoundException(id));

@@ -16,7 +16,9 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.joas.library_api.dto.BookRequest;
 import com.joas.library_api.dto.BookResponse;
+import com.joas.library_api.dto.LoanResponse;
 import com.joas.library_api.service.BookService;
+import com.joas.library_api.service.LoanService;
 
 import jakarta.validation.Valid;
 
@@ -25,9 +27,11 @@ import jakarta.validation.Valid;
 public class BookController {
 
     private final BookService bookService;
-
-    public BookController(BookService bookService) {
+    private final LoanService loanService;
+    
+    public BookController(BookService bookService, LoanService loanService) {
         this.bookService = bookService;
+        this.loanService = loanService;
     }
 
     @PostMapping
@@ -50,6 +54,11 @@ public class BookController {
         return bookService.findById(id);
     }
 
+    @GetMapping("/{id}/loans")
+    public List<LoanResponse> history(@PathVariable Long id) {
+        return loanService.findByBook(id);
+    }
+    
     @PutMapping("/{id}")
     public BookResponse update(@PathVariable Long id, @Valid @RequestBody BookRequest request) {
         return bookService.update(id, request);
