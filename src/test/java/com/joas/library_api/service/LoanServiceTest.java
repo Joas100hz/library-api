@@ -12,15 +12,22 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import com.joas.library_api.dto.LoanRequest;
 import com.joas.library_api.dto.LoanResponse;
+import com.joas.library_api.dto.PageResponse;
 import com.joas.library_api.exception.BookNotFoundException;
 import com.joas.library_api.exception.BookUnavailableException;
 import com.joas.library_api.exception.CustomerNotFoundException;
+import com.joas.library_api.exception.InvalidSortException;
 import com.joas.library_api.exception.LoanAlreadyReturnedException;
 import com.joas.library_api.exception.LoanNotFoundException;
 import com.joas.library_api.model.Book;
@@ -191,6 +198,29 @@ class LoanServiceTest {
                 .isInstanceOf(BookNotFoundException.class);
 
         verify(loanRepository, never()).findByBookIdWithDetails(any());
+    }
+    
+    @Test
+    void shouldReturnLoanPageWithIdTiebreaker() {
+        when(loanRepository.findAllWithDetails(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+
+        PageResponse<LoanResponse> result = loanService.findAll(PageRequest.of(0, 20));
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(loanRepository).findAllWithDetails(captor.capture());
+        assertThat(captor.getValue().getSort()).isEqualTo(Sort.by("id"));
+        assertThat(result.content()).isEmpty();
+    }
+
+    @Test
+    void shouldRejectInvalidLoanSortField() {
+        Pageable invalid = PageRequest.of(0, 20, Sort.by("book.title"));
+
+        assertThatThrownBy(() -> loanService.findAll(invalid))
+                .isInstanceOf(InvalidSortException.class);
+
+        verify(loanRepository, never()).findAllWithDetails(any(Pageable.class));
     }
     
 }

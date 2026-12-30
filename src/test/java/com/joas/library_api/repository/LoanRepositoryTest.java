@@ -4,12 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.joas.library_api.model.Book;
@@ -108,5 +112,29 @@ class LoanRepositoryTest {
         assertThat(loanRepository.existsByBookId(book.getId())).isTrue();
         assertThat(loanRepository.existsByCustomerId(borrower.getId())).isTrue();
         assertThat(loanRepository.existsByCustomerId(other.getId())).isFalse();
+    }
+    
+    @Test
+    void shouldPageLoansWithBookAndCustomerLoaded() {
+        String suffix = UUID.randomUUID().toString();
+        Customer customer = customerRepository.save(
+                new Customer("Cliente Paginacao", "pag-" + suffix + "@email.com"));
+
+        for (int i = 1; i <= 3; i++) {
+            Book book = bookRepository.save(new Book("Livro paginacao " + i, "Autor", "Teste"));
+            loanRepository.save(new Loan(book, customer));
+        }
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Page<Loan> page = loanRepository.findAllWithDetails(PageRequest.of(0, 2, Sort.by("id")));
+
+        assertThat(page.getContent()).hasSize(2);
+        assertThat(page.getTotalElements()).isGreaterThanOrEqualTo(3);
+        assertThat(page.getContent().get(0).getId())
+                .isLessThan(page.getContent().get(1).getId());
+        assertThat(Hibernate.isInitialized(page.getContent().get(0).getBook())).isTrue();
+        assertThat(Hibernate.isInitialized(page.getContent().get(0).getCustomer())).isTrue();
     }
 }

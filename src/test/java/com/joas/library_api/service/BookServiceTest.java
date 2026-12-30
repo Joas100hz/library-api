@@ -7,18 +7,27 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 import com.joas.library_api.dto.BookRequest;
 import com.joas.library_api.dto.BookResponse;
+import com.joas.library_api.dto.PageResponse;
 import com.joas.library_api.exception.BookCannotBeDeletedException;
 import com.joas.library_api.exception.BookNotFoundException;
+import com.joas.library_api.exception.InvalidSortException;
 import com.joas.library_api.model.Book;
 import com.joas.library_api.model.BookStatus;
 import com.joas.library_api.repository.BookRepository;
@@ -86,7 +95,33 @@ class BookServiceTest {
         assertThatThrownBy(() -> bookService.delete(1L))
                 .isInstanceOf(BookCannotBeDeletedException.class);
 
-        verify(bookRepository, never()).delete(any());
+        verify(bookRepository, never()).delete(any(Book.class));
+    }
+    
+    @Test
+    void shouldReturnPageWithIdTiebreaker() {
+        Book book = new Book("Dom Casmurro", "Machado de Assis", "Romance");
+        when(bookRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(book), PageRequest.of(0, 20), 1));
+
+        PageResponse<BookResponse> result =
+                bookService.findAll(null, null, null, null, PageRequest.of(0, 20));
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(bookRepository).findAll(any(Specification.class), captor.capture());
+        assertThat(captor.getValue().getSort()).isEqualTo(Sort.by("id"));
+        assertThat(result.content()).hasSize(1);
+    }
+
+
+    @Test
+    void shouldRejectInvalidSortFieldWithoutQueryingRepository() {
+        Pageable invalid = PageRequest.of(0, 20, Sort.by("foo"));
+
+        assertThatThrownBy(() -> bookService.findAll(null, null, null, null, invalid))
+                .isInstanceOf(InvalidSortException.class);
+
+        verify(bookRepository, never()).findAll(any(Specification.class), any(Pageable.class));
     }
     
 }

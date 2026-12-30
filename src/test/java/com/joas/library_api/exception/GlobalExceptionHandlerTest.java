@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.Set;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 
@@ -89,5 +91,14 @@ class GlobalExceptionHandlerTest {
 
         assertThat(response.getStatusCode().value()).isEqualTo(409);
     }
+
+    @Test
+    void shouldReturn400WhenInvalidSortException() {
+        ResponseEntity<ErrorResponse> response = handler
+                .handleInvalidSort(new InvalidSortException("invalidField", Set.of("title", "author")), request);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(400);
+    }
+    
     
 }

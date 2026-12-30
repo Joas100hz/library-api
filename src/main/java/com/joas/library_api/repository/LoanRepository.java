@@ -3,6 +3,8 @@ package com.joas.library_api.repository;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -29,4 +31,9 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
     @Query("select l from Loan l join fetch l.book join fetch l.customer "
             + "where l.book.id = :bookId order by l.loanDate desc, l.id desc")
     List<Loan> findByBookIdWithDetails(@Param("bookId") Long bookId);
+    
+    @Query(value = "select l from Loan l join fetch l.book join fetch l.customer",
+    	       countQuery = "select count(l) from Loan l")
+    	Page<Loan> findAllWithDetails(Pageable pageable);
+    
 }

@@ -1,23 +1,29 @@
 package com.joas.library_api.service;
 
-import java.util.List;
+import java.util.Set;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.joas.library_api.dto.BookRequest;
 import com.joas.library_api.dto.BookResponse;
+import com.joas.library_api.dto.PageResponse;
 import com.joas.library_api.exception.BookCannotBeDeletedException;
 import com.joas.library_api.exception.BookNotFoundException;
 import com.joas.library_api.model.Book;
 import com.joas.library_api.repository.BookRepository;
+import com.joas.library_api.repository.BookSpecifications;
 import com.joas.library_api.repository.LoanRepository;
 
 @Service
 public class BookService {
 	
+
 	private final BookRepository bookRepository;
 	private final LoanRepository loanRepository;
+	private static final Set<String> SORTABLE_FIELDS = Set.of("id", "title", "author", "category", "status");
 
 	public BookService(BookRepository bookRepository, LoanRepository loanRepository) {
 	    this.bookRepository = bookRepository;
@@ -30,11 +36,13 @@ public class BookService {
         return BookResponse.from(bookRepository.save(book));
     }
 
+    
     @Transactional(readOnly = true)
-    public List<BookResponse> findAll() {
-        return bookRepository.findAll().stream()
-                .map(BookResponse::from)
-                .toList();
+    public PageResponse<BookResponse> findAll(String title, String author, String category,
+            Boolean available, Pageable pageable) {
+        Pageable safe = PageableSupport.sanitize(pageable, SORTABLE_FIELDS);
+        Specification<Book> spec = BookSpecifications.filter(title, author, category, available);
+        return PageResponse.from(bookRepository.findAll(spec, safe).map(BookResponse::from));
     }
 
     @Transactional(readOnly = true)

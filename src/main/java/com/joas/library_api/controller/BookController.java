@@ -1,8 +1,8 @@
 package com.joas.library_api.controller;
 
 import java.net.URI;
-import java.util.List;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,12 +11,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.joas.library_api.dto.BookRequest;
 import com.joas.library_api.dto.BookResponse;
-import com.joas.library_api.dto.LoanResponse;
+import com.joas.library_api.dto.PageResponse;
 import com.joas.library_api.service.BookService;
 import com.joas.library_api.service.LoanService;
 
@@ -44,19 +45,19 @@ public class BookController {
         return ResponseEntity.created(location).body(created);
     }
 
-    @GetMapping
-    public List<BookResponse> findAll() {
-        return bookService.findAll();
-    }
-
     @GetMapping("/{id}")
     public BookResponse findById(@PathVariable Long id) {
         return bookService.findById(id);
     }
 
-    @GetMapping("/{id}/loans")
-    public List<LoanResponse> history(@PathVariable Long id) {
-        return loanService.findByBook(id);
+    @GetMapping
+    public PageResponse<BookResponse> findAll(
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String author,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) Boolean available,
+            Pageable pageable) {
+        return bookService.findAll(title, author, category, available, pageable);
     }
     
     @PutMapping("/{id}")

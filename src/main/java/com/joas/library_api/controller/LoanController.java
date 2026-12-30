@@ -2,6 +2,9 @@ package com.joas.library_api.controller;
 
 import java.net.URI;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.SortDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,6 +16,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.joas.library_api.dto.LoanRequest;
 import com.joas.library_api.dto.LoanResponse;
+import com.joas.library_api.dto.PageResponse;
 import com.joas.library_api.service.LoanService;
 
 import jakarta.validation.Valid;
@@ -46,4 +50,11 @@ public class LoanController {
     public LoanResponse registerReturn(@PathVariable Long id) {
         return loanService.registerReturn(id);
     }
+    
+    @GetMapping
+    public PageResponse<LoanResponse> findAll(
+            @SortDefault(sort = "loanDate", direction = Sort.Direction.DESC) Pageable pageable) {
+        return loanService.findAll(pageable);
+    }
+    
 }

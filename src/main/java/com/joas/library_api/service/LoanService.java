@@ -1,12 +1,15 @@
 package com.joas.library_api.service;
 
 import java.util.List;
+import java.util.Set;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.joas.library_api.dto.LoanRequest;
 import com.joas.library_api.dto.LoanResponse;
+import com.joas.library_api.dto.PageResponse;
 import com.joas.library_api.exception.BookNotFoundException;
 import com.joas.library_api.exception.CustomerNotFoundException;
 import com.joas.library_api.exception.LoanNotFoundException;
@@ -79,4 +82,13 @@ public class LoanService {
                 .map(LoanResponse::from)
                 .toList();
     }
+    
+    private static final Set<String> SORTABLE_FIELDS = Set.of("id", "loanDate", "returnDate");
+
+    @Transactional(readOnly = true)
+    public PageResponse<LoanResponse> findAll(Pageable pageable) {
+        Pageable safe = PageableSupport.sanitize(pageable, SORTABLE_FIELDS);
+        return PageResponse.from(loanRepository.findAllWithDetails(safe).map(LoanResponse::from));
+    }
+    
 }
