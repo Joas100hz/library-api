@@ -20,6 +20,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 import com.joas.library_api.dto.LoanRequest;
 import com.joas.library_api.dto.LoanResponse;
@@ -159,56 +160,56 @@ class LoanServiceTest {
     @Test
     void shouldListCustomerHistory() {
         when(customerRepository.existsById(1L)).thenReturn(true);
-        when(loanRepository.findByCustomerIdWithDetails(1L))
-                .thenReturn(List.of(new Loan(newBook(), newCustomer())));
+        when(loanRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(new Loan(newBook(), newCustomer())), PageRequest.of(0, 20), 1));
 
-        List<LoanResponse> history = loanService.findByCustomer(1L);
+        PageResponse<LoanResponse> history = loanService.findByCustomer(1L, null, PageRequest.of(0, 20));
 
-        assertThat(history).hasSize(1);
-        assertThat(history.get(0).bookTitle()).isEqualTo("Dom Casmurro");
+        assertThat(history.content()).hasSize(1);
+        assertThat(history.content().get(0).bookTitle()).isEqualTo("Dom Casmurro");
     }
 
     @Test
     void shouldThrowWhenCustomerNotFoundOnHistory() {
         when(customerRepository.existsById(99L)).thenReturn(false);
 
-        assertThatThrownBy(() -> loanService.findByCustomer(99L))
+        assertThatThrownBy(() -> loanService.findByCustomer(99L, null, PageRequest.of(0, 20)))
                 .isInstanceOf(CustomerNotFoundException.class);
 
-        verify(loanRepository, never()).findByCustomerIdWithDetails(any());
+        verify(loanRepository, never()).findAll(any(Specification.class), any(Pageable.class));
     }
 
     @Test
     void shouldListBookHistory() {
         when(bookRepository.existsById(1L)).thenReturn(true);
-        when(loanRepository.findByBookIdWithDetails(1L))
-                .thenReturn(List.of(new Loan(newBook(), newCustomer())));
+        when(loanRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(new Loan(newBook(), newCustomer())), PageRequest.of(0, 20), 1));
 
-        List<LoanResponse> history = loanService.findByBook(1L);
+        PageResponse<LoanResponse> history = loanService.findByBook(1L, null, PageRequest.of(0, 20));
 
-        assertThat(history).hasSize(1);
-        assertThat(history.get(0).customerName()).isEqualTo("Ana Souza");
+        assertThat(history.content()).hasSize(1);
+        assertThat(history.content().get(0).customerName()).isEqualTo("Ana Souza");
     }
 
     @Test
     void shouldThrowWhenBookNotFoundOnHistory() {
         when(bookRepository.existsById(99L)).thenReturn(false);
 
-        assertThatThrownBy(() -> loanService.findByBook(99L))
+        assertThatThrownBy(() -> loanService.findByBook(99L, null, PageRequest.of(0, 20)))
                 .isInstanceOf(BookNotFoundException.class);
 
-        verify(loanRepository, never()).findByBookIdWithDetails(any());
+        verify(loanRepository, never()).findAll(any(Specification.class), any(Pageable.class));
     }
-    
+
     @Test
     void shouldReturnLoanPageWithIdTiebreaker() {
-        when(loanRepository.findAllWithDetails(any(Pageable.class)))
+        when(loanRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
-        PageResponse<LoanResponse> result = loanService.findAll(PageRequest.of(0, 20));
+        PageResponse<LoanResponse> result = loanService.findAll(null, null, null, PageRequest.of(0, 20));
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(loanRepository).findAllWithDetails(captor.capture());
+        verify(loanRepository).findAll(any(Specification.class), captor.capture());
         assertThat(captor.getValue().getSort()).isEqualTo(Sort.by("id"));
         assertThat(result.content()).isEmpty();
     }
@@ -217,10 +218,10 @@ class LoanServiceTest {
     void shouldRejectInvalidLoanSortField() {
         Pageable invalid = PageRequest.of(0, 20, Sort.by("book.title"));
 
-        assertThatThrownBy(() -> loanService.findAll(invalid))
+        assertThatThrownBy(() -> loanService.findAll(null, null, null, invalid))
                 .isInstanceOf(InvalidSortException.class);
 
-        verify(loanRepository, never()).findAllWithDetails(any(Pageable.class));
+        verify(loanRepository, never()).findAll(any(Specification.class), any(Pageable.class));
     }
     
 }

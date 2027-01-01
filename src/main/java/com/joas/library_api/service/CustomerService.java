@@ -1,17 +1,21 @@
 package com.joas.library_api.service;
 
-import java.util.List;
+import java.util.Set;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.joas.library_api.dto.CustomerRequest;
 import com.joas.library_api.dto.CustomerResponse;
+import com.joas.library_api.dto.PageResponse;
 import com.joas.library_api.exception.CustomerCannotBeDeletedException;
 import com.joas.library_api.exception.CustomerNotFoundException;
 import com.joas.library_api.exception.EmailAlreadyInUseException;
 import com.joas.library_api.model.Customer;
 import com.joas.library_api.repository.CustomerRepository;
+import com.joas.library_api.repository.CustomerSpecifications;
 import com.joas.library_api.repository.LoanRepository;
 
 @Service
@@ -35,11 +39,13 @@ public class CustomerService {
         return CustomerResponse.from(customerRepository.save(customer));
     }
 
+    private static final Set<String> SORTABLE_FIELDS = Set.of("id", "name", "email");
+
     @Transactional(readOnly = true)
-    public List<CustomerResponse> findAll() {
-        return customerRepository.findAll().stream()
-                .map(CustomerResponse::from)
-                .toList();
+    public PageResponse<CustomerResponse> findAll(String name, String email, Pageable pageable) {
+        Pageable safe = PageableSupport.sanitize(pageable, SORTABLE_FIELDS);
+        Specification<Customer> spec = CustomerSpecifications.filter(name, email);
+        return PageResponse.from(customerRepository.findAll(spec, safe).map(CustomerResponse::from));
     }
 
     @Transactional(readOnly = true)

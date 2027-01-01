@@ -1,8 +1,10 @@
 package com.joas.library_api.controller;
 
 import java.net.URI;
-import java.util.List;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.SortDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,12 +13,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.joas.library_api.dto.CustomerRequest;
 import com.joas.library_api.dto.CustomerResponse;
 import com.joas.library_api.dto.LoanResponse;
+import com.joas.library_api.dto.PageResponse;
 import com.joas.library_api.service.CustomerService;
 import com.joas.library_api.service.LoanService;
 
@@ -44,8 +48,19 @@ public class CustomerController {
     }
 
     @GetMapping
-    public List<CustomerResponse> findAll() {
-        return customerService.findAll();
+    public PageResponse<CustomerResponse> findAll(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String email,
+            Pageable pageable) {
+        return customerService.findAll(name, email, pageable);
+    }
+
+    @GetMapping("/{id}/loans")
+    public PageResponse<LoanResponse> history(
+            @PathVariable Long id,
+            @RequestParam(required = false) Boolean active,
+            @SortDefault(sort = "loanDate", direction = Sort.Direction.DESC) Pageable pageable) {
+        return loanService.findByCustomer(id, active, pageable);
     }
 
     @GetMapping("/{id}")
@@ -53,11 +68,6 @@ public class CustomerController {
         return customerService.findById(id);
     }
 
-    @GetMapping("/{id}/loans")
-    public List<LoanResponse> history(@PathVariable Long id) {
-        return loanService.findByCustomer(id);
-    }
-    
     @PutMapping("/{id}")
     public CustomerResponse update(@PathVariable Long id, @Valid @RequestBody CustomerRequest request) {
         return customerService.update(id, request);

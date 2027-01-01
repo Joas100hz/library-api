@@ -1,9 +1,9 @@
 package com.joas.library_api.service;
 
-import java.util.List;
 import java.util.Set;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +19,7 @@ import com.joas.library_api.model.Loan;
 import com.joas.library_api.repository.BookRepository;
 import com.joas.library_api.repository.CustomerRepository;
 import com.joas.library_api.repository.LoanRepository;
+import com.joas.library_api.repository.LoanSpecifications;
 
 @Service
 public class LoanService {
@@ -62,33 +63,32 @@ public class LoanService {
                 .orElseThrow(() -> new LoanNotFoundException(id));
         return LoanResponse.from(loan);
     }
-    
-    @Transactional(readOnly = true)
-    public List<LoanResponse> findByCustomer(Long customerId) {
-        if (!customerRepository.existsById(customerId)) {
-            throw new CustomerNotFoundException(customerId);
-        }
-        return loanRepository.findByCustomerIdWithDetails(customerId).stream()
-                .map(LoanResponse::from)
-                .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public List<LoanResponse> findByBook(Long bookId) {
-        if (!bookRepository.existsById(bookId)) {
-            throw new BookNotFoundException(bookId);
-        }
-        return loanRepository.findByBookIdWithDetails(bookId).stream()
-                .map(LoanResponse::from)
-                .toList();
-    }
-    
     private static final Set<String> SORTABLE_FIELDS = Set.of("id", "loanDate", "returnDate");
 
     @Transactional(readOnly = true)
-    public PageResponse<LoanResponse> findAll(Pageable pageable) {
-        Pageable safe = PageableSupport.sanitize(pageable, SORTABLE_FIELDS);
-        return PageResponse.from(loanRepository.findAllWithDetails(safe).map(LoanResponse::from));
+    public PageResponse<LoanResponse> findAll(Long bookId, Long customerId, Boolean active, Pageable pageable) {
+        return search(bookId, customerId, active, pageable);
     }
-    
+
+    @Transactional(readOnly = true)
+    public PageResponse<LoanResponse> findByCustomer(Long customerId, Boolean active, Pageable pageable) {
+        if (!customerRepository.existsById(customerId)) {
+            throw new CustomerNotFoundException(customerId);
+        }
+        return search(null, customerId, active, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<LoanResponse> findByBook(Long bookId, Boolean active, Pageable pageable) {
+        if (!bookRepository.existsById(bookId)) {
+            throw new BookNotFoundException(bookId);
+        }
+        return search(bookId, null, active, pageable);
+    }
+
+    private PageResponse<LoanResponse> search(Long bookId, Long customerId, Boolean active, Pageable pageable) {
+        Pageable safe = PageableSupport.sanitize(pageable, SORTABLE_FIELDS);
+        Specification<Loan> spec = LoanSpecifications.filter(bookId, customerId, active);
+        return PageResponse.from(loanRepository.findAll(spec, safe).map(LoanResponse::from));
+    }
 }

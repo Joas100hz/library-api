@@ -7,19 +7,28 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 import com.joas.library_api.dto.CustomerRequest;
 import com.joas.library_api.dto.CustomerResponse;
+import com.joas.library_api.dto.PageResponse;
 import com.joas.library_api.exception.CustomerCannotBeDeletedException;
 import com.joas.library_api.exception.CustomerNotFoundException;
 import com.joas.library_api.exception.EmailAlreadyInUseException;
+import com.joas.library_api.exception.InvalidSortException;
 import com.joas.library_api.model.Customer;
 import com.joas.library_api.repository.CustomerRepository;
 import com.joas.library_api.repository.LoanRepository;
@@ -103,7 +112,7 @@ class CustomerServiceTest {
         assertThatThrownBy(() -> customerService.delete(99L))
                 .isInstanceOf(CustomerNotFoundException.class);
 
-        verify(customerRepository, never()).delete(any());
+        verify(customerRepository, never()).delete(any(Customer.class	));
     }
     
     @Mock private LoanRepository loanRepository;
@@ -116,7 +125,31 @@ class CustomerServiceTest {
         assertThatThrownBy(() -> customerService.delete(1L))
                 .isInstanceOf(CustomerCannotBeDeletedException.class);
 
-        verify(customerRepository, never()).delete(any());
+        verify(customerRepository, never()).delete(any(Customer.class));
+    }
+    
+    @Test
+    void shouldReturnCustomerPageWithIdTiebreaker() {
+        when(customerRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(new Customer("Ana Souza", "ana@email.com")),
+                        PageRequest.of(0, 20), 1));
+
+        PageResponse<CustomerResponse> result = customerService.findAll(null, null, PageRequest.of(0, 20));
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(customerRepository).findAll(any(Specification.class), captor.capture());
+        assertThat(captor.getValue().getSort()).isEqualTo(Sort.by("id"));
+        assertThat(result.content()).hasSize(1);
+    }
+
+    @Test
+    void shouldRejectInvalidCustomerSortField() {
+        Pageable invalid = PageRequest.of(0, 20, Sort.by("password"));
+
+        assertThatThrownBy(() -> customerService.findAll(null, null, invalid))
+                .isInstanceOf(InvalidSortException.class);
+
+        verify(customerRepository, never()).findAll(any(Specification.class), any(Pageable.class));
     }
     
 }

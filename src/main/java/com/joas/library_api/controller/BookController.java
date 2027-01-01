@@ -3,6 +3,8 @@ package com.joas.library_api.controller;
 import java.net.URI;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.SortDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +19,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.joas.library_api.dto.BookRequest;
 import com.joas.library_api.dto.BookResponse;
+import com.joas.library_api.dto.LoanResponse;
 import com.joas.library_api.dto.PageResponse;
 import com.joas.library_api.service.BookService;
 import com.joas.library_api.service.LoanService;
@@ -58,6 +61,14 @@ public class BookController {
             @RequestParam(required = false) Boolean available,
             Pageable pageable) {
         return bookService.findAll(title, author, category, available, pageable);
+    }
+    
+    @GetMapping("/{id}/loans")
+    public PageResponse<LoanResponse> history(
+            @PathVariable Long id,
+            @RequestParam(required = false) Boolean active,
+            @SortDefault(sort = "loanDate", direction = Sort.Direction.DESC) Pageable pageable) {
+        return loanService.findByBook(id, active, pageable);
     }
     
     @PutMapping("/{id}")
